@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import io.github.b077as.jolt.AppOptions;
 import io.github.b077as.jolt.Application;
 import io.github.b077as.jolt.ColorScheme;
+import io.github.b077as.jolt.SecurityPolicy;
 import io.github.b077as.jolt.WebWindow;
 import io.github.b077as.jolt.WindowOptions;
 import lombok.extern.slf4j.Slf4j;
@@ -74,7 +75,9 @@ class LauncherApp implements UpdateManager.Listener {
                 .withVisible(false)
                 .withIcon(readResource("/icon.ico"))
                 .withTitleBarScheme(ColorScheme.LIGHT)
-                .withBackgroundColor(PAPER);
+                .withBackgroundColor(PAPER)
+                // The page talks to Java with postMessage only, so Jolt's allowance for connections to 127.0.0.1 can go.
+                .withSecurity(SecurityPolicy.standard().withoutCspSource("connect-src", "ws://127.0.0.1:*"));
         log.info("Creating the window {} ms after the JVM started", System.currentTimeMillis() - Boot.STARTED);
         window = app.createWindow(options);
         log.info("Window created {} ms after the JVM started", System.currentTimeMillis() - Boot.STARTED);
