@@ -27,11 +27,13 @@ export const DEFAULT_ACCENT = ACCENTS[0].key
 // The chosen accent is kept in the database of this installation (Java: AppearanceService), so it is still there after a restart. It is a
 // taste of the device and is never synced: the desktop app and its server can have different colours.
 
-export const theme = reactive({ accent: DEFAULT_ACCENT })
-
 export function accentByKey(key: string): Accent {
   return ACCENTS.find((a) => a.key === key) ?? ACCENTS[0]
 }
+
+// The desktop app sets window.smartjpAccent before the page's scripts run (Java: PageAccent), so the first paint already has the
+// chosen colour. A website has no such thing and starts with the default until loadAppearance has read the stored one.
+export const theme = reactive({ accent: accentByKey(window.smartjpAccent ?? DEFAULT_ACCENT).key })
 
 /** Puts the chosen accent on the page as CSS variables (they override the defaults in base.css). */
 export function applyTheme(): void {
