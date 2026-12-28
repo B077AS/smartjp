@@ -157,6 +157,10 @@ jobs:
       - name: Build the jpack release (packages the jars built above)
         run: mvn -B -ntp -Pjpack jpack:package "-Djpack.jar=prebuilt/smartjp-$VERSION.jar"
 
+      # The runtime check unpacks the app jar with unzip, which the Git Bash of the Windows runner does not always have.
+      - name: Make sure unzip is there
+        run: command -v unzip || choco install unzip --no-progress -y
+
       - name: Check the release files
         run: |
           ls -l target/jpack/release
