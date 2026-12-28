@@ -6,6 +6,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import io.github.b077as.jolt.Application;
+import io.github.b077as.jolt.WebWindow;
 import io.github.b077as.jolt.spring.JoltRuntime;
 import io.github.b077as.jpack.Jpack;
 import jakarta.annotation.PostConstruct;
@@ -33,7 +35,21 @@ public class OnScreenNotifier {
         if (!Jpack.isAvailable()) {
             return;
         }
-        runtime.whenShown().thenRun(() -> Thread.ofVirtual().name("jpack-shown").start(this::tellTheStub));
+        WebWindow window = runtime.window();
+        Application app = runtime.application();
+        // The skeleton counts as on screen, so the launcher hands over to it. Without one, wait for the window to be shown.
+        app.dispatch(() -> {
+            if (window.isShowingPlaceholder()) {
+                // dispatched again, so it is painted before the launcher hears of it and closes
+                app.dispatch(this::tellTheStubInTheBackground);
+            } else {
+                runtime.whenShown().thenRun(this::tellTheStubInTheBackground);
+            }
+        });
+    }
+
+    private void tellTheStubInTheBackground() {
+        Thread.ofVirtual().name("jpack-shown").start(this::tellTheStub);
     }
 
     private void tellTheStub() {

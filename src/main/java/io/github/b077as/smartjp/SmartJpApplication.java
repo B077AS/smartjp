@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +37,7 @@ public class SmartJpApplication {
     private static final int WIDTH = 1280;
     private static final int HEIGHT = 720; // the window size it returns to when restored
     private static final int PAPER = 0xF7F7F5; // the page's background (Snow), so there is no white flash while it loads
+    private static final Duration SKELETON_AT_MOST = Duration.ofSeconds(10); // as jolt.window.show-after
 
     public static void main(String[] args) {
         List<String> flags = Arrays.asList(args);
@@ -69,6 +71,8 @@ public class SmartJpApplication {
         }
         new JoltSpringApplication(SmartJpApplication.class)
                 .spring(spring -> spring.setAdditionalProfiles("desktop"))
+                // Keeps DLLs other programs inject (audio effects, overlays) out of the process (Windows; no-op elsewhere).
+                .application(options -> options.withRefuseInjectedCode(true))
                 .window(options -> options
                         .withTitle("SmartJP")
                         .withSize(WIDTH, HEIGHT)
@@ -77,6 +81,8 @@ public class SmartJpApplication {
                         .withMaximized(true) // WIDTH x HEIGHT is only the size the window returns to when restored
                         .withIcon(readIcon())
                         .withBackgroundColor(PAPER)
+                        // on screen at once with the app's outline, drawn by the OS; the page takes its place when it has loaded
+                        .withPlaceholder(Skeleton.of(SKELETON_AT_MOST))
                         // Jolt's default policy also lets a page connect to 127.0.0.1, for features this app does not use
                         // (channels, pop-out windows, jolt.saveAs, jolt.notify). The page talks to Java over the bridge only.
                         .withSecurity(options.security().withoutCspSource("connect-src", "ws://127.0.0.1:*")))
